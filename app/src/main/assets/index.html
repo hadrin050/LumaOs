@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0c0b14"/>
+<title>Luma Music</title>
+<style>
+:root{--bg:#0c0b14;--sheet:#171522;--sheet2:#211d31;--text:#faf8ff;--sub:#9f98b5;--accent:#b49bff;--pink:#fa84da}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}body{min-height:100vh}
+button,input{font:inherit}button{cursor:pointer;color:inherit;border:none}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+#app{min-height:100dvh;padding-bottom:185px;max-width:720px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;padding:23px 20px 6px}
+.logo{font-weight:900;letter-spacing:-1.2px;font-size:27px}.logo b{color:var(--accent)}.profile{background:#28223b;border:1px solid #40345c;width:41px;height:41px;border-radius:50%;display:grid;place-items:center}
+.kicker{color:var(--sub);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:29px;letter-spacing:-1px;margin:7px 0 16px}
+.head{padding:14px 20px 0}
+.hero{margin:3px 20px 20px;padding:25px;border-radius:25px;background:linear-gradient(120deg,#4d2b9b,#a0378a 96%);position:relative;overflow:hidden;min-height:146px}
+.hero:after{content:"♫";position:absolute;font-size:180px;opacity:.12;right:4px;top:-60px;transform:rotate(-16deg)}
+.hero small{opacity:.85}.hero h2{font-size:25px;letter-spacing:-.5px;margin:12px 0 6px;max-width:250px}.hero p{font-size:13px;max-width:240px;opacity:.9;line-height:1.4;margin:0}
+.pills{display:flex;gap:8px;padding:0 20px 18px;overflow-x:auto;scrollbar-width:none}
+.pill{padding:9px 17px;border-radius:30px;background:#242131;font-size:13px;white-space:nowrap}.pill.on{background:#e6d9ff;color:#201632;font-weight:700}
+.search{display:flex;align-items:center;gap:9px;margin:0 20px 18px;background:#211e2e;padding:7px 8px 7px 15px;border-radius:15px}
+.search input{background:none;border:0;color:white;outline:none;flex:1;min-width:0;font-size:15px}.search input::placeholder{color:#aaa3ba}
+.search button,.primary{border-radius:12px;background:#bc9fff;color:#251a3b;font-weight:800;padding:11px 15px}
+.section{display:flex;align-items:center;justify-content:space-between;padding:0 20px;margin:13px 0 11px}
+.section h3{font-size:19px;margin:0;letter-spacing:-.4px}.section span{font-size:12px;color:var(--sub)}
+.rows{padding:0 12px}
+.track{display:flex;gap:12px;align-items:center;padding:9px 8px;border-radius:16px;min-height:70px}
+.track:active{background:#211d30}
+.art{width:53px;height:53px;border-radius:13px;background:linear-gradient(135deg,#a27ef0,#523278);display:grid;place-items:center;font-size:25px;flex-shrink:0;box-shadow:0 6px 18px #0003}
+.art:nth-child(2n){background:linear-gradient(135deg,#7042d7,#ed81c1)}
+.titletext{min-width:0;flex:1}.name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.artist{font-size:12px;margin-top:5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heart{background:none;font-size:23px;color:#a49db4;padding:10px 7px}.heart.selected{color:var(--pink)}
+.more{font-size:14px;color:var(--sub)}
+.empty{margin:20px;padding:26px 18px;text-align:center;border-radius:22px;background:var(--sheet);color:var(--sub);line-height:1.5}.empty .symbol{display:block;font-size:44px;margin-bottom:8px}
+.add{margin:0 20px 15px;width:calc(100% - 40px);display:flex;align-items:center;justify-content:center;gap:9px;padding:15px;border-radius:15px;color:#25153f;background:#c7acff;font-weight:850}
+.mini{position:fixed;z-index:5;left:12px;right:12px;bottom:calc(77px + env(safe-area-inset-bottom));max-width:696px;margin:auto;border-radius:16px;background:linear-gradient(110deg,#362754,#4b3155);display:none;align-items:center;padding:8px 10px;gap:12px;box-shadow:0 15px 50px #0009}
+.mini.show{display:flex}.mini .art{width:45px;height:45px;font-size:20px}.mini .name{font-size:13px}.mini button{background:none;font-size:22px;padding:5px}
+.nav{position:fixed;z-index:6;bottom:0;left:0;right:0;max-width:720px;margin:auto;height:calc(69px + env(safe-area-inset-bottom));display:flex;align-items:start;justify-content:space-around;padding-top:10px;padding-bottom:env(safe-area-inset-bottom);background:#13111df2;border-top:1px solid #292638;backdrop-filter:blur(16px)}
+.nav button{background:none;min-width:68px;color:#8b859f;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px}.nav .on{color:#d6bdff}
+.ico{font-size:22px}
+.overlay{position:fixed;z-index:20;inset:0;background:linear-gradient(160deg,#4b3265,#1d162f 40%,#0d0b16);display:none;padding:22px 24px calc(30px + env(safe-area-inset-bottom));flex-direction:column;align-items:center;justify-content:space-between}
+.overlay.open{display:flex}
+.overlay .back{background:#ffffff18;font-size:24px;border-radius:50%;width:42px;height:42px}
+.overlay header{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#dad2ee}
+.bigart{width:min(71vw,340px);height:min(71vw,340px);border-radius:32px;display:grid;place-items:center;background:linear-gradient(145deg,#aa73e9,#623d90,#b564be);box-shadow:0 25px 75px #0007;font-size:140px}
+.detail{width:100%}.detail h2{font-size:25px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 0 5px}.detail p{color:#bab0cf;margin:0}
+.controls{display:flex;align-items:center;justify-content:space-around;width:100%;max-width:430px}
+.controls button{background:none;font-size:30px}.controls .play{background:#e3ceff;color:#251a3f;width:76px;height:76px;border-radius:50%;font-size:29px}
+#seek{width:100%;accent-color:#d7baff;margin-top:24px}.time{display:flex;justify-content:space-between;font-size:11px;color:#c6bcdb}
+.notice{position:fixed;z-index:30;left:24px;right:24px;bottom:170px;padding:13px 16px;text-align:center;border-radius:13px;background:#e1d1ff;color:#27183d;display:none;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="top"><div class="logo">LUMA<b>.</b></div><div class="profile">♫</div></div>
+ <div class="head"><div class="kicker">Твоя музыка</div><h1 id="heading">Слушай с удовольствием ✨</h1></div>
+ <div class="hero"><small>♪ LUMA MUSIC</small><h2>Музыка всегда с тобой</h2><p>Онлайн-радио и любимые треки из памяти телефона в одном месте.</p></div>
+ <div class="pills" id="pills"></div>
+ <div id="searchRow" class="search"><span>⌕</span><input id="query" placeholder="Найти радиостанцию" autocomplete="off"><button id="find">Найти</button></div>
+ <button class="add" id="import" style="display:none">＋ Добавить музыку с телефона</button>
+ <div class="section"><h3 id="sectionTitle">Популярные радиостанции</h3><span id="counter"></span></div>
+ <div class="rows" id="rows"><div class="empty">Загрузка…</div></div>
+</div>
+<div class="mini" id="mini"><div class="art" id="miniArt" onclick="openPlayer()">♫</div><div class="titletext" onclick="openPlayer()"><div class="name" id="miniName"></div><div class="artist" id="miniArtist"></div></div><button onclick="prevTrack()">⏮</button><button id="miniToggle" onclick="togglePlay()">▶</button><button onclick="nextTrack()">⏭</button></div>
+<div class="nav" id="nav">
+<button data-tab="radio" class="on"><span class="ico">◉</span>Радио</button>
+<button data-tab="local"><span class="ico">▦</span>Моя музыка</button>
+<button data-tab="liked"><span class="ico">♡</span>Избранное</button>
+</div>
+<div class="overlay" id="player">
+ <header><button class="back" onclick="closePlayer()">⌄</button><span>СЕЙЧАС ИГРАЕТ</span><span>♫</span></header>
+ <div class="bigart">♫</div>
+ <div class="detail"><h2 id="fullName">Трек</h2><p id="fullArtist">Исполнитель</p>
+ <input id="seek" type="range" min="0" max="1000" value="0"><div class="time"><span id="elapsed">0:00</span><span id="total">0:00</span></div></div>
+ <div class="controls"><button onclick="prevTrack()">⏮</button><button id="fullToggle" class="play" onclick="togglePlay()">▶</button><button onclick="nextTrack()">⏭</button></div>
+ <div style="font-size:13px;color:#b4a5ce">LUMA MUSIC • BETA</div>
+</div>
+<div class="notice" id="notice"></div>
+<script>
+'use strict';
+const A=window.Android||null;
+const store=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('luma_'+key))||fallback}catch(e){return fallback}};
+const S={tab:'radio',radio:[],local:store('local',[]),liked:store('liked',[]),current:null,queue:[],index:0,playing:false,live:false,lastState:''};
+let shown=[],lastQuery='',lastEnded=false;
+const $=id=>document.getElementById(id);
+const safe=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{localStorage.setItem('luma_local',JSON.stringify(S.local));localStorage.setItem('luma_liked',JSON.stringify(S.liked))};
+const key=t=>t.type+':'+t.id;
+const loved=t=>S.liked.some(x=>key(x)===key(t));
+const toast=message=>{const box=$('notice');box.textContent=message;box.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>box.style.display='none',2600)};
+function setTab(tab){
+ S.tab=tab; $('query').value='';
+ const labels={radio:'Слушай с удовольствием ✨',local:'Твоя коллекция',liked:'Любимая музыка'};
+ $('heading').textContent=labels[tab];
+ $('searchRow').style.display=tab==='radio'?'flex':'none';
+ $('import').style.display=tab==='local'?'flex':'none';
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+ render();
+}
+const tabs=[['radio','Онлайн'],['local','Офлайн'],['liked','Любимое']];
+function render(){
+ $('pills').innerHTML=tabs.map(([id,name])=>'<button class="pill '+(S.tab===id?'on':'')+'" onclick="setTab(\''+id+'\')">'+name+'</button>').join('');
+ const items=S.tab==='radio'?S.radio:S.tab==='local'?S.local:S.liked;
+ shown=items.slice();
+ $('sectionTitle').textContent=S.tab==='radio'?'Радиостанции':S.tab==='local'?'Мои треки':'Избранное';
+ $('counter').textContent=items.length?items.length+' шт.':'';
+ if(!items.length){
+  let message=S.tab==='radio'?'Нет радиостанций. Попробуй поиск.':S.tab==='local'?'Добавь аудиофайлы со своего телефона.':'Нажимай ♡ рядом с музыкой, чтобы сохранить её здесь.';
+  $('rows').innerHTML='<div class="empty"><span class="symbol">'+(S.tab==='radio'?'📡':S.tab==='local'?'🎵':'♡')+'</span>'+message+'</div>';
+  return;
+ }
+ $('rows').innerHTML=items.map((t,i)=>
+  '<div class="track"><div class="art" onclick="startTrack('+i+')">'+(t.type==='radio'?'📻':'♫')+'</div>'
+  +'<div class="titletext" onclick="startTrack('+i+')"><div class="name">'+safe(t.name)+'</div><div class="artist">'+safe(t.artist||'Музыка')+'</div></div>'
+  +'<button class="heart '+(loved(t)?'selected':'')+'" onclick="toggleFavorite('+i+')">'+(loved(t)?'♥':'♡')+'</button></div>'
+ ).join('');
+}
+function toggleFavorite(i){
+ const t=shown[i];if(!t)return;
+ const k=key(t);
+ if(loved(t))S.liked=S.liked.filter(x=>key(x)!==k);else S.liked.unshift(t);
+ save();render();
+}
+function startTrack(i){
+ const t=shown[i];if(!t)return;
+ S.queue=shown.slice();S.index=i;playItem(t);
+}
+function playItem(t){
+ S.current=t;S.playing=false;S.live=t.type==='radio';lastEnded=false;
+ if(A)A.play(JSON.stringify(t));else toast('Для воспроизведения установи Android APK');
+ updatePlayer();
+}
+function togglePlay(){if(!S.current)return;if(A)A.toggle()}
+function nextTrack(){
+ if(S.queue.length<2)return;
+ S.index=(S.index+1)%S.queue.length;playItem(S.queue[S.index]);
+}
+function prevTrack(){
+ if(S.queue.length<2)return;
+ S.index=(S.index-1+S.queue.length)%S.queue.length;playItem(S.queue[S.index]);
+}
+function openPlayer(){if(!S.current)return;$('player').classList.add('open')}
+function closePlayer(){$('player').classList.remove('open')}
+function goBack(){if($('player').classList.contains('open'))closePlayer();else if(S.tab!=='radio')setTab('radio')}
+const duration=ms=>{const sec=Math.floor((ms||0)/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
+function updatePlayer(){
+ const t=S.current;if(!t)return;
+ $('mini').classList.add('show');
+ $('miniName').textContent=t.name;
+ $('miniArtist').textContent=t.artist||'';
+ $('fullName').textContent=t.name;
+ $('fullArtist').textContent=t.artist||'';
+ $('miniToggle').textContent=S.playing?'⏸':'▶';
+ $('fullToggle').textContent=S.playing?'⏸':'▶';
+}
+function search(){
+ if(!A){toast('Поиск доступен в Android-приложении');return}
+ lastQuery=$('query').value.trim();
+ $('rows').innerHTML='<div class="empty">Ищем радиостанции…</div>';
+ A.stations(lastQuery);
+}
+window.onStations=stations=>{
+ S.radio=stations.filter(t=>t.url&&t.name);
+ if(S.tab==='radio')render();
+};
+window.onFiles=files=>{
+ const map=new Map([...S.local,...files].map(x=>[key(x),x]));
+ S.local=[...map.values()];save();setTab('local');
+ toast('Добавлено: '+files.length);
+};
+window.onError=message=>{toast(message);if(S.tab==='radio')render()};
+$('find').onclick=search;
+$('query').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search();document.activeElement.blur()}};
+$('import').onclick=()=>A?A.pick():toast('Импорт доступен в Android APK');
+document.querySelectorAll('.nav button').forEach(btn=>btn.onclick=()=>setTab(btn.dataset.tab));
+$('seek').addEventListener('change',e=>{
+ if(!S.live&&A&&S.current){
+  try{const s=JSON.parse(A.state());A.seek(Math.round(s.duration*Number(e.target.value)/1000))}catch(err){}
+ }
+});
+setInterval(()=>{
+ if(!A||!S.current)return;
+ try{
+  const s=JSON.parse(A.state());
+  S.playing=s.state==='playing';
+  S.live=!!s.live;
+  updatePlayer();
+  $('seek').disabled=S.live||!s.duration||s.duration<1;
+  $('seek').value=s.duration>0?Math.round(s.position*1000/s.duration):0;
+  $('elapsed').textContent=S.live?'● LIVE':duration(s.position);
+  $('total').textContent=S.live?'Эфир':duration(s.duration);
+  if(s.state==='error'&&S.lastState!=='error')toast('Этот поток сейчас недоступен');
+  if(s.state==='ended'&&!lastEnded){lastEnded=true;nextTrack()}
+  S.lastState=s.state;
+ }catch(err){}
+},700);
+render();
+if(A)search();
+</script>
+</body></html>
