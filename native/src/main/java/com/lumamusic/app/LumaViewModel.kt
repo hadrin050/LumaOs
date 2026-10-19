@@ -108,6 +108,10 @@ class LumaViewModel(application:Application):AndroidViewModel(application){
         if(name.isBlank())return
         viewModelScope.launch(Dispatchers.IO){dao.putPlaylist(p.copy(name=name.trim()))}
     }
+    fun setPlaylistCover(p:Playlist,uri:Uri){
+        try{context.contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION)}catch(_:Exception){}
+        viewModelScope.launch(Dispatchers.IO){dao.setPlaylistCover(p.id,uri.toString())}
+    }
     fun deletePlaylist(p:Playlist){
         viewModelScope.launch(Dispatchers.IO){dao.clearPlaylist(p.id);dao.deletePlaylist(p.id)}
     }
