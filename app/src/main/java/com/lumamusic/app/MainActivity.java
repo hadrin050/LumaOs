@@ -19,164 +19,202 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
-  private static final int PICK=11;
+  private static final int AUDIO_PICK=21, PLAYLIST_PICK=22;
   private WebView web;
-  private MusicService service;
-  private boolean bound=false;
-  private String pending;
-  private final Handler handler=new Handler(Looper.getMainLooper());
-  private final ExecutorService jobs=Executors.newSingleThreadExecutor();
+  private MusicService music;
+  private boolean bound;
+  private String pending, importSource="Spotify";
+  private final Handler ui=new Handler(Looper.getMainLooper());
+  private final ExecutorService queue=Executors.newSingleThreadExecutor();
   private volatile String cached="{\"state\":\"idle\",\"position\":0,\"duration\":0,\"live\":false}";
+
   private final ServiceConnection connection=new ServiceConnection(){
-    @Override public void onServiceConnected(ComponentName n,IBinder b){
-      service=((MusicService.LocalBinder)b).getService();
+    public void onServiceConnected(ComponentName name,IBinder b){
+      music=((MusicService.LocalBinder)b).getService();
       if(pending!=null){String p=pending;pending=null;play(p);}
     }
-    @Override public void onServiceDisconnected(ComponentName n){service=null;}
+    public void onServiceDisconnected(ComponentName n){music=null;}
   };
-  private final Runnable poll=new Runnable(){
-    @Override public void run(){
-      if(service!=null)cached=service.getState();
-      handler.postDelayed(this,650);
+  private final Runnable refresh=new Runnable(){
+    public void run(){
+      if(music!=null)cached=music.getState();
+      ui.postDelayed(this,650);
     }
   };
   @Override public void onCreate(Bundle b){
     super.onCreate(b);
-    getWindow().setStatusBarColor(Color.rgb(12,11,20));
-    getWindow().setNavigationBarColor(Color.rgb(12,11,20));
+    getWindow().setStatusBarColor(Color.rgb(11,9,19));
+    getWindow().setNavigationBarColor(Color.rgb(11,9,19));
     web=new WebView(this);
-    web.setBackgroundColor(Color.rgb(12,11,20));
+    web.setBackgroundColor(Color.rgb(11,9,19));
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
-    web.getSettings().setAllowFileAccess(true);
     web.setWebChromeClient(new WebChromeClient());
     web.setWebViewClient(new WebViewClient(){
-      @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest request){
-        return !"file".equals(request.getUrl().getScheme());
+      @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
+        return !"file".equals(r.getUrl().getScheme());
       }
     });
     web.addJavascriptInterface(new Bridge(),"Android");
     setContentView(web);
     web.loadUrl("file:///android_asset/index.html");
     bound=bindService(new Intent(this,MusicService.class),connection,BIND_AUTO_CREATE);
-    handler.post(poll);
+    ui.post(refresh);
   }
-  private void send(String event,String json){
-    handler.post(()->{
-      if(web!=null)web.evaluateJavascript("window["+JSONObject.quote(event)+"]("+json+")",null);
+  private void callback(String fn,String json) {
+    ui.post(()->{
+      if(web!=null)web.evaluateJavascript("window["+JSONObject.quote(fn)+"]("+json+")",null);
     });
   }
-  private void error(String message){send("onError",JSONObject.quote(message));}
-  private void play(String json){
-    try{
-      JSONObject j=new JSONObject(json);
-      String url=j.optString("url","");
-      String scheme=Uri.parse(url).getScheme();
-      if(!"content".equalsIgnoreCase(scheme)&&!"http".equalsIgnoreCase(scheme)&&!"https".equalsIgnoreCase(scheme)){
-        error("Неподдерживаемый аудиоадрес");return;
+  private void fail(String message){callback("onError",JSONObject.quote(message));}
+
+  private void play(String data){
+    try {
+      JSONObject t=new JSONObject(data);
+      String url=t.optString("url","");
+      Uri uri=Uri.parse(url);
+      String scheme=uri.getScheme();
+      if(!"content".equalsIgnoreCase(scheme)&&!"https".equalsIgnoreCase(scheme)){
+        fail("Этот трек недоступен для воспроизведения.");return;
       }
-      if(service==null){pending=json;return;}
+      if(music==null){pending=data;return;}
       Intent i=new Intent(this,MusicService.class);
-      if(Build.VERSION.SDK_INT>=26)startForegroundService(i);
-      else startService(i);
-      if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
-        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},22);
-      }
-      service.play(url,j.optString("name","Музыка"),"radio".equals(j.optString("type")));
-    }catch(Exception e){error("Не удалось открыть трек");}
+      if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+      if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},24);
+      music.play(url,t.optString("name","Музыка"),false);
+    }catch(Exception e){fail("Ошибка воспроизведения");}
   }
-  public final class Bridge {
-    @JavascriptInterface public void play(String json){handler.post(()->MainActivity.this.play(json));}
-    @JavascriptInterface public void toggle(){handler.post(()->{if(service!=null)service.toggle();});}
-    @JavascriptInterface public void seek(int t){handler.post(()->{if(service!=null)service.seek(t);});}
+  private void getTracks(String q){
+    HttpURLConnection conn=null;
+    try {
+      String url="https://api.audius.co/v1/tracks/"+(q==null||q.trim().isEmpty()?"trending?limit=50":"search?limit=50&query="+URLEncoder.encode(q.trim(),"UTF-8"));
+      conn=(HttpURLConnection)new URL(url).openConnection();
+      conn.setConnectTimeout(15000);
+      conn.setReadTimeout(15000);
+      conn.setRequestProperty("Accept","application/json");
+      conn.setRequestProperty("User-Agent","LumaMusic/2.0 Android");
+      if(conn.getResponseCode()!=200)throw new IOException("HTTP "+conn.getResponseCode());
+      StringBuilder s=new StringBuilder();
+      try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),StandardCharsets.UTF_8))){
+        char[] chars=new char[4096];int n;
+        while((n=r.read(chars))!=-1){s.append(chars,0,n);if(s.length()>4000000)throw new IOException("API response is too large");}
+      }
+      JSONArray arr=new JSONObject(s.toString()).optJSONArray("data");
+      JSONArray output=new JSONArray();
+      if(arr!=null)for(int i=0;i<arr.length();i++){
+        JSONObject item=arr.optJSONObject(i);
+        if(item==null)continue;
+        String id=item.optString("id","");
+        if(id.isEmpty()||!item.optBoolean("is_streamable",true)||item.optBoolean("is_delete",false))continue;
+        JSONObject user=item.optJSONObject("user");
+        String artist=user!=null?user.optString("name","Исполнитель"):"Исполнитель";
+        JSONObject picture=item.optJSONObject("artwork");
+        String cover=picture!=null?picture.optString("480x480",picture.optString("150x150","")):"";
+        JSONObject t=new JSONObject();
+        t.put("id","audius:"+id);
+        t.put("url","https://api.audius.co/v1/tracks/"+URLEncoder.encode(id,"UTF-8")+"/stream");
+        t.put("name",item.optString("title","Без названия"));
+        t.put("artist",artist);
+        t.put("cover",cover);
+        t.put("type","audius");
+        t.put("origin","Audius");
+        t.put("external",item.optString("permalink",""));
+        output.put(t);
+      }
+      callback("onTracks",output.toString());
+    }catch(Exception e){fail("Не удалось загрузить музыку из Audius. Проверь интернет.");}
+    finally{if(conn!=null)conn.disconnect();}
+  }
+  public class Bridge {
+    @JavascriptInterface public void play(String json){ui.post(()->MainActivity.this.play(json));}
+    @JavascriptInterface public void toggle(){ui.post(()->{if(music!=null)music.toggle();});}
+    @JavascriptInterface public void seek(int ms){ui.post(()->{if(music!=null)music.seek(ms);});}
     @JavascriptInterface public String state(){return cached;}
-    @JavascriptInterface public void pick(){handler.post(()->{
-      Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-      i.setType("audio/*");
-      i.addCategory(Intent.CATEGORY_OPENABLE);
-      i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+    @JavascriptInterface public void search(String text){queue.execute(()->getTracks(text));}
+    @JavascriptInterface public void pickAudio(){ui.post(()->{
+      Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*");
+      i.addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
       i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-      startActivityForResult(i,PICK);
+      startActivityForResult(i,AUDIO_PICK);
     });}
-    @JavascriptInterface public void stations(String query){
-      jobs.execute(()->fetchStations(query));
+    @JavascriptInterface public void importPlaylist(String source){
+      ui.post(()->{
+        importSource=source;
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/plain","text/csv","application/json","application/octet-stream","audio/x-mpegurl","application/vnd.apple.mpegurl"});
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(i,PLAYLIST_PICK);
+      });
+    }
+    @JavascriptInterface public void openExternal(String link){
+      ui.post(()->{
+        try{
+          Uri u=Uri.parse(link);
+          if(!"https".equalsIgnoreCase(u.getScheme()))return;
+          Intent i=new Intent(Intent.ACTION_VIEW,u);
+          startActivity(i);
+        }catch(Exception ignored){}
+      });
     }
   }
-  private void fetchStations(String query){
-    HttpURLConnection c=null;
-    try{
-      String api="https://de1.api.radio-browser.info/json/stations/search?hidebroken=true&limit=60&order=votes&reverse=true";
-      if(query!=null&&!query.trim().isEmpty())api+="&name="+URLEncoder.encode(query.trim(),"UTF-8");
-      else api+="&tag=pop";
-      c=(HttpURLConnection)new URL(api).openConnection();
-      c.setConnectTimeout(12000);c.setReadTimeout(12000);
-      c.setRequestProperty("User-Agent","LumaMusic/1.0 (Android)");
-      if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
-      StringBuilder raw=new StringBuilder();
-      try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
-        char[] buf=new char[4096];int n;
-        while((n=r.read(buf))!=-1){raw.append(buf,0,n);if(raw.length()>2000000)throw new IOException("Too large");}
-      }
-      JSONArray input=new JSONArray(raw.toString()),output=new JSONArray();
-      Set<String> seen=new HashSet<>();
-      for(int a=0;a<input.length();a++){
-        JSONObject s=input.optJSONObject(a);
-        if(s==null)continue;
-        String url=s.optString("url_resolved",s.optString("url",""));
-        if(!(url.startsWith("http://")||url.startsWith("https://")))continue;
-        String codec=s.optString("codec","").toUpperCase(Locale.ROOT);
-        if(!(codec.contains("MP3")||codec.contains("AAC")||codec.contains("OGG")||codec.isEmpty()))continue;
-        String id=s.optString("stationuuid",url);
-        if(!seen.add(id))continue;
-        JSONObject j=new JSONObject();
-        j.put("id",id);j.put("url",url);j.put("name",s.optString("name","Радио").trim());
-        j.put("artist",s.optString("country","Прямой эфир"));j.put("type","radio");
-        j.put("genre",s.optString("tags",""));output.put(j);
-      }
-      send("onStations",output.toString());
-    }catch(Exception e){error("Радиостанции не загрузились. Проверь интернет.");}
-    finally{if(c!=null)c.disconnect();}
+  @Override protected void onActivityResult(int req,int result,Intent d){
+    super.onActivityResult(req,result,d);
+    if(result!=RESULT_OK||d==null)return;
+    if(req==AUDIO_PICK){
+      JSONArray resultList=new JSONArray();
+      Set<String> ids=new HashSet<>();
+      if(d.getData()!=null)addAudio(d.getData(),resultList,ids);
+      if(d.getClipData()!=null)for(int i=0;i<d.getClipData().getItemCount();i++)
+        addAudio(d.getClipData().getItemAt(i).getUri(),resultList,ids);
+      callback("onAudio",resultList.toString());
+    }else if(req==PLAYLIST_PICK && d.getData()!=null){
+      try {
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        try(InputStream in=getContentResolver().openInputStream(d.getData())){
+          if(in==null)throw new IOException("No file");
+          byte[] buf=new byte[8192];int n;
+          while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>2000000)throw new IOException("Too large");}
+        }
+        JSONObject data=new JSONObject();
+        data.put("source",importSource);
+        data.put("text",out.toString("UTF-8"));
+        callback("onPlaylistImport",data.toString());
+      }catch(Exception e){fail("Невозможно прочитать файл. Используй CSV, TXT или JSON до 2 МБ.");}
+    }
   }
-  @Override protected void onActivityResult(int request,int result,Intent data){
-    super.onActivityResult(request,result,data);
-    if(request!=PICK||result!=RESULT_OK||data==null)return;
-    JSONArray arr=new JSONArray();
-    Set<String> seen=new HashSet<>();
-    if(data.getData()!=null)addFile(data.getData(),arr,seen);
-    if(data.getClipData()!=null)for(int k=0;k<data.getClipData().getItemCount();k++)
-      addFile(data.getClipData().getItemAt(k).getUri(),arr,seen);
-    send("onFiles",arr.toString());
-  }
-  private void addFile(Uri u,JSONArray output,Set<String> seen){
-    if(u==null||!seen.add(u.toString()))return;
-    try{getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
-    catch(Exception ignored){}
-    String title="Локальный трек",artist="На телефоне";
-    try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
-      if(c!=null&&c.moveToFirst())title=c.getString(0);
+  private void addAudio(Uri uri,JSONArray arr,Set<String> ids){
+    if(uri==null||!ids.add(uri.toString()))return;
+    try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+    String name="Мой трек",artist="На телефоне";
+    try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+      if(c!=null&&c.moveToFirst())name=c.getString(0);
     }catch(Exception ignored){}
-    MediaMetadataRetriever mr=new MediaMetadataRetriever();
+    MediaMetadataRetriever m=new MediaMetadataRetriever();
     try{
-      mr.setDataSource(this,u);
-      String t=mr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
-      String a=mr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
-      if(t!=null&&!t.isEmpty())title=t;
+      m.setDataSource(this,uri);
+      String a=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+      String n=m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
+      if(n!=null&&!n.isEmpty())name=n;
       if(a!=null&&!a.isEmpty())artist=a;
     }catch(Exception ignored){}
-    finally{try{mr.release();}catch(Exception ignored){}}
-    try{
+    finally{try{m.release();}catch(Exception ignored){}}
+    try {
       JSONObject j=new JSONObject();
-      j.put("id",u.toString());j.put("url",u.toString());
-      j.put("name",title);j.put("artist",artist);j.put("type","local");
-      output.put(j);
+      j.put("id","local:"+uri.toString());
+      j.put("url",uri.toString());
+      j.put("name",name);
+      j.put("artist",artist);
+      j.put("type","local");
+      j.put("origin","Телефон");
+      arr.put(j);
     }catch(Exception ignored){}
   }
-  @Override public void onBackPressed(){
-    if(web!=null)web.evaluateJavascript("window.goBack()",null);
-    else super.onBackPressed();
-  }
+  @Override public void onBackPressed(){if(web!=null)web.evaluateJavascript("window.goBack()",null);else super.onBackPressed();}
   @Override protected void onDestroy(){
-    handler.removeCallbacks(poll);jobs.shutdownNow();
+    ui.removeCallbacks(refresh);
+    queue.shutdownNow();
     if(bound)unbindService(connection);
     if(web!=null){web.removeJavascriptInterface("Android");web.destroy();web=null;}
     super.onDestroy();
