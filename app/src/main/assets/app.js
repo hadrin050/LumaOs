@@ -115,10 +115,10 @@ function openCatalogSong(t){
  let body='<p class="cardSub"><strong>'+esc(t.name)+'</strong> · '+esc(t.artist)+'</p>';
  body+='<p class="caption">Это результат поиска по каталогу, не загруженный аудиофайл. Для полного прослушивания открой музыкальный сервис.</p>';
  if(t.external&&/^https:\/\//.test(t.external)){
-  body+='<button class="sheetOption" onclick=&#39;openUrl('+JSON.stringify(t.external)+');closeSheet()&#39;>🍎 Открыть в Apple Music ↗</button>';
+  body+='<button class="sheetOption" onclick=\'openUrl('+JSON.stringify(t.external)+');closeSheet()\'>🍎 Открыть в Apple Music ↗</button>';
  }
- body+='<button class="sheetOption" onclick=&#39;openUrl('+JSON.stringify(spotify)+');closeSheet()&#39;>🟢 Найти в Spotify ↗</button>';
- body+='<button class="sheetOption" onclick=&#39;openUrl('+JSON.stringify(yandex)+');closeSheet()&#39;>🔴 Найти в Яндекс Музыке ↗</button>';
+ body+='<button class="sheetOption" onclick=\'openUrl('+JSON.stringify(spotify)+');closeSheet()\'>🟢 Найти в Spotify ↗</button>';
+ body+='<button class="sheetOption" onclick=\'openUrl('+JSON.stringify(yandex)+');closeSheet()\'>🔴 Найти в Яндекс Музыке ↗</button>';
  sheet('Где послушать',body);
 }
 function playItem(t){
