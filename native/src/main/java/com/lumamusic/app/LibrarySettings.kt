@@ -57,6 +57,10 @@ fun LibraryScreen(activity:MainActivity,vm:LumaViewModel,all:List<SavedTrack>,
     items(selectedTracks,key={it.id}){t->
      Row(verticalAlignment=Alignment.CenterVertically){
       Box(Modifier.weight(1f)){TrackRow(t,selectedTracks,vm,onPlay,onDetails,onAdd)}
+      Column {
+       IconButton(onClick={vm.moveInPlaylist(selected,t,-1)},modifier=Modifier.size(28.dp)){Icon(Icons.Default.KeyboardArrowUp,"Вверх")}
+       IconButton(onClick={vm.moveInPlaylist(selected,t,1)},modifier=Modifier.size(28.dp)){Icon(Icons.Default.KeyboardArrowDown,"Вниз")}
+      }
       IconButton(onClick={vm.removeFromPlaylist(selected,t)}){Icon(Icons.Default.RemoveCircleOutline,"Убрать")}
      }
     }
