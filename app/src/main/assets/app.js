@@ -49,7 +49,7 @@ function render(){
    heading=t==='home'?'Музыка разных стран':'Результаты поиска';
    count=S.results.length?S.results.length+' песен':'';
    const discover='<div class="countryChips">'+
-   [['🇦🇿','Röya'],['🇷🇺','Miyagi'],['🇪🇸','Shakira'],['🇺🇸','Taylor Swift'],['🇹🇷','Tarkan']].map(x=>'<button class="pill" onclick="quickSearch('+JSON.stringify(x[1])+')">'+x[0]+' '+esc(x[1])+'</button>').join('')+
+   [['🇦🇿','Röya'],['🇷🇺','Miyagi'],['🇪🇸','Shakira'],['🇺🇸','Taylor Swift'],['🇹🇷','Tarkan']].map(x=>'<button class="pill" onclick=\'quickSearch('+JSON.stringify(x[1])+')\'>'+x[0]+' '+esc(x[1])+'</button>').join('')+
    '</div>';
    html=(t==='home'?'<p class="caption">Поиск популярных и региональных песен в международных каталогах. Для прослушивания полной песни переходи в лицензированный сервис.</p>'+discover:'')+
    (S.results.length?listTracks(S.results):empty('⌕','Введи название песни или исполнителя','Поиск доступен на русском, английском, азербайджанском, испанском и других языках'));
@@ -113,12 +113,12 @@ function openCatalogSong(t){
  const spotify='https://open.spotify.com/search/'+query;
  const yandex='https://music.yandex.ru/search?text='+query;
  let body='<p class="cardSub"><strong>'+esc(t.name)+'</strong> · '+esc(t.artist)+'</p>';
- body+='<p class="caption">Найдено в музыкальном каталоге. Полное прослушивание возможно в официальном приложении с учётом подписки и региона.</p>';
+ body+='<p class="caption">Это результат поиска по каталогу, не загруженный аудиофайл. Для полного прослушивания открой музыкальный сервис.</p>';
  if(t.external&&/^https:\/\//.test(t.external)){
-  body+='<button class="sheetOption" onclick="openUrl('+JSON.stringify(t.external)+');closeSheet()">🍎 Открыть в Apple Music ↗</button>';
+  body+='<button class="sheetOption" onclick=&#39;openUrl('+JSON.stringify(t.external)+');closeSheet()&#39;>🍎 Открыть в Apple Music ↗</button>';
  }
- body+='<button class="sheetOption" onclick="openUrl('+JSON.stringify(spotify)+');closeSheet()">🟢 Найти в Spotify ↗</button>';
- body+='<button class="sheetOption" onclick="openUrl('+JSON.stringify(yandex)+');closeSheet()">🔴 Найти в Яндекс Музыке ↗</button>';
+ body+='<button class="sheetOption" onclick=&#39;openUrl('+JSON.stringify(spotify)+');closeSheet()&#39;>🟢 Найти в Spotify ↗</button>';
+ body+='<button class="sheetOption" onclick=&#39;openUrl('+JSON.stringify(yandex)+');closeSheet()&#39;>🔴 Найти в Яндекс Музыке ↗</button>';
  sheet('Где послушать',body);
 }
 function playItem(t){
