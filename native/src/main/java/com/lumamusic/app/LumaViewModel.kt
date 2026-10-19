@@ -122,6 +122,17 @@ class LumaViewModel(application:Application):AndroidViewModel(application){
             dao.addToPlaylist(PlaylistEntry(p.id,track.id,dao.nextPosition(p.id)))
         }
     }
+    fun moveInPlaylist(p:Playlist,track:SavedTrack,shift:Int){
+        viewModelScope.launch(Dispatchers.IO){
+            val entries=dao.orderedPlaylistEntries(p.id)
+            val from=entries.indexOfFirst{it.trackId==track.id}
+            val to=from+shift
+            if(from !in entries.indices || to !in entries.indices)return@launch
+            val a=entries[from];val b=entries[to]
+            dao.setEntryPosition(p.id,a.trackId,b.position)
+            dao.setEntryPosition(p.id,b.trackId,a.position)
+        }
+    }
     fun removeFromPlaylist(p:Playlist,track:SavedTrack){
         viewModelScope.launch(Dispatchers.IO){dao.removeFromPlaylist(p.id,track.id)}
     }
