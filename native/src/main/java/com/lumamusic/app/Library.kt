@@ -78,6 +78,9 @@ data class PlaylistEntry(
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putPlaylist(playlist: Playlist)
 
+    @Query("UPDATE playlists SET coverUri=:uri WHERE id=:id")
+    suspend fun setPlaylistCover(id:String,uri:String)
+
     @Query("DELETE FROM playlists WHERE id=:id")
     suspend fun deletePlaylist(id: String)
 
