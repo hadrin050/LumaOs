@@ -3,6 +3,7 @@ package com.lumamusic.app
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.webkit.WebView
+import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
