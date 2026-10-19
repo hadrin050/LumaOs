@@ -50,6 +50,8 @@ class CatalogRepository {
                                 artwork=s.optString("artworkUrl100").replace("100x100bb","600x600bb"),
                                 externalUrl=s.optString("trackViewUrl"),
                                 source="Apple Music catalog",
+                                album=s.optString("collectionName"),
+                                releaseDate=s.optString("releaseDate"),
                                 genre=s.optString("primaryGenreName")
                             ))
                         }
@@ -76,6 +78,7 @@ class CatalogRepository {
                         artwork=a.optString("artworkUrl100").replace("100x100bb","600x600bb"),
                         externalUrl=a.optString("url"),
                         source="Apple Music chart",
+                        releaseDate=a.optString("releaseDate"),
                         genre=a.optJSONArray("genres")?.optJSONObject(0)?.optString("name")?:""
                     ),"Apple Music • "+code.uppercase()))
                 }
