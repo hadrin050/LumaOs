@@ -1,0 +1,30 @@
+name: Tech Client Fabric JAR
+on:
+  push:
+    branches: [techclient-fabric-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build Minecraft 1.21.4 mod
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Expand Tech source
+        run: mkdir -p techclient && unzip -q tech-src-github.zip -d techclient && chmod +x techclient/gradlew
+      - name: Build with real Fabric Loom dependencies
+        working-directory: techclient
+        run: ./gradlew --no-daemon --stacktrace build
+      - name: Upload resulting JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TechClient-Fabric-1.21.4-JAR
+          path: techclient/build/libs/*jar
+          if-no-files-found: error
