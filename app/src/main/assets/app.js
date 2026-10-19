@@ -19,14 +19,14 @@ function setTab(tab){
  $('homeHero').style.display=tab==='home'?'block':'none';
  $('searchArea').style.display=tab==='search'?'flex':'none';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
- const h={home:['СЛУШАЙ СВОЁ','Музыка без границ'],search:['МИР МУЗЫКИ','Найди любимую песню'],playlists:['МОЯ КОЛЛЕКЦИЯ','Твои плейлисты'],settings:['СДЕЛАЙ ПО-СВОЕМУ','Настройки'],local:['БЕЗ ИНТЕРНЕТА','Музыка на телефоне'],favorites:['ВСЁ ЛЮБИМОЕ','Избранное'],playlistDetail:['СОБРАНО ТОБОЙ',S.selected?S.selected.name:'Плейлист']}[tab];
+ const h={home:['СЛУШАЙ СВОЁ','Музыка без границ'],search:['МИР МУЗЫКИ','Найди любимую песню'],charts:['ТОПЫ МУЗЫКАЛЬНЫХ СЕРВИСОВ','Музыкальные чарты'],playlists:['МОЯ КОЛЛЕКЦИЯ','Твои плейлисты'],settings:['СДЕЛАЙ ПО-СВОЕМУ','Настройки'],local:['БЕЗ ИНТЕРНЕТА','Музыка на телефоне'],favorites:['ВСЁ ЛЮБИМОЕ','Избранное'],playlistDetail:['СОБРАНО ТОБОЙ',S.selected?S.selected.name:'Плейлист']}[tab];
  $('eyebrow').textContent=h[0];$('headline').textContent=h[1];
  render();
- if(tab==='home'&&!S.results.length)loadSongs('');
+
 }
 function loadSongs(term){
  if(!A){toast('Поиск музыки доступен в APK');return}
- $('list').innerHTML=empty('♫','Загрузка…','Ищем музыку в Audius');
+ $('list').innerHTML=empty('♫','Ищем по странам…','Азербайджан, Россия, Испания, Турция, США и Великобритания');
  A.search(term||'');
 }
 function searchTracks(){const q=$('q').value.trim();if(q.length<2){toast('Введи минимум 2 символа');return}loadSongs(q)}
@@ -46,9 +46,23 @@ function listTracks(items){
 function render(){
  let heading='',count='',html='';const t=S.tab;
  if(t==='home'||t==='search'){
-   heading=t==='home'?'Сейчас популярно':'Результаты поиска';
-   count=S.results.length?S.results.length+' треков':'';
-   html=S.results.length?listTracks(S.results):empty('⌕','Начни искать','Доступны полные треки из Audius');
+   heading=t==='home'?'Музыка разных стран':'Результаты поиска';
+   count=S.results.length?S.results.length+' песен':'';
+   const discover='<div class="countryChips">'+
+   [['🇦🇿','Röya'],['🇷🇺','Miyagi'],['🇪🇸','Shakira'],['🇺🇸','Taylor Swift'],['🇹🇷','Tarkan']].map(x=>'<button class="pill" onclick="quickSearch('+JSON.stringify(x[1])+')">'+x[0]+' '+esc(x[1])+'</button>').join('')+
+   '</div>';
+   html=(t==='home'?'<p class="caption">Поиск популярных и региональных песен в международных каталогах. Для прослушивания полной песни переходи в лицензированный сервис.</p>'+discover:'')+
+   (S.results.length?listTracks(S.results):empty('⌕','Введи название песни или исполнителя','Поиск доступен на русском, английском, азербайджанском, испанском и других языках'));
+ }else if(t==='charts'){
+   heading='Официальные чарты';rows=[];count='';
+   html='<div class="card"><h3 class="cardTitle">🟢 Spotify · Top 50 Global</h3>'+
+   '<p class="cardSub">Официальный плейлист Spotify. Список обновляется самим Spotify. Встроенный плеер может требовать вход.</p>'+
+   '<div class="chartFrame"><iframe title="Spotify Top 50 Global" src="https://open.spotify.com/embed/playlist/37i9dQZEVXbMDoHDwVN2tF" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>'+
+   '<button class="primaryWide" onclick="openUrl(\'https://open.spotify.com/playlist/37i9dQZEVXbMDoHDwVN2tF\')">Открыть чарт Spotify ↗</button></div>'+
+   '<div class="card"><h3 class="cardTitle">🔴 Чарт Яндекс Музыки</h3>'+
+   '<p class="cardSub">Официальный чарт Яндекса. Открывается в Яндекс Музыке или браузере. Список может быть недоступен без входа или вне поддерживаемого региона.</p>'+
+   '<button class="primaryWide" onclick="openUrl(\'https://music.yandex.ru/chart\')">Смотреть чарт Яндекс Музыки ↗</button></div>'+
+   '<p class="caption">Рейтинги берутся из официальных страниц сервисов, а не из придуманного топа. Само приложение не копирует защищённое аудио.</p>';
  }else if(t==='local'){
    heading='Офлайн-треки';count=S.local.length+' шт.';
    html='<button class="pill" onclick="setTab(\'settings\')" style="margin-bottom:14px">← Настройки</button>'+listTracks(S.local);
@@ -77,18 +91,35 @@ function render(){
    [['Spotify','🟢'],['Яндекс Музыка','🔴'],['Apple Music','🍎']].map(x=>
     '<button class="settingBtn" onclick="importFrom(\''+x[0]+'\')"><span>'+x[1]+'</span><div style="flex:1"><strong>Импорт из '+x[0]+'</strong><small>Выбрать CSV / TXT / JSON</small></div><i>›</i></button>'
    ).join('')+
-   '<div class="sourceBox"><small>Импортирует названия песен и исполнителей, но не копирует музыку с лицензированных сервисов. Нажми на импортированный трек для поиска доступной версии в Audius.</small></div></div>'+
-   '<div class="card"><h3 class="cardTitle">Онлайн-каталог</h3><p class="cardSub">Полные треки из Audius. Музыка из памяти телефона доступна офлайн. Радио отключено.</p>'+
-   '<button class="settingBtn" onclick="openUrl(\'https://audius.co\')"><span>♫</span><div style="flex:1"><strong>Audius</strong><small>Источник стриминга</small></div><i>↗</i></button></div>';
+   '<div class="sourceBox"><small>Импортирует названия песен и исполнителей, но не копирует музыку из сервисов. Нажми на трек, чтобы найти его в международных каталогах.</small></div></div>'+
+   '<div class="card"><h3 class="cardTitle">Онлайн-каталог</h3><p class="cardSub">Глобальный поиск музыки и переход в официальные сервисы. Собственные аудиофайлы играют офлайн. Радио отключено.</p>'+
+   '<button class="settingBtn" onclick="openUrl(\'https://open.spotify.com\')"><span>♫</span><div style="flex:1"><strong>Spotify</strong><small>Официальный сервис музыки</small></div><i>↗</i></button></div>';
  }
  $('listTitle').textContent=heading;$('count').textContent=count;$('list').innerHTML=html;
 }
+function quickSearch(query){setTab('search');$('q').value=query;loadSongs(query)}
 function chooseTrack(i){
  const t=rows[i];if(!t)return;
- if(t.type==='imported'||!t.url){setTab('search');$('q').value=(t.artist? t.artist+' ':'')+t.name;loadSongs($('q').value);toast('Поиск версии трека в Audius');return}
- S.queue=rows.filter(x=>x.url&&x.type!=='imported');
+ if(t.type==='imported'){
+   quickSearch((t.artist?t.artist+' ':'')+t.name);return;
+ }
+ if(t.type==='catalog'||!t.url){openCatalogSong(t);return}
+ S.queue=rows.filter(x=>x.url&&x.type==='local');
  S.index=Math.max(0,S.queue.findIndex(x=>id(x)===id(t)));
  playItem(t);
+}
+function openCatalogSong(t){
+ const query=encodeURIComponent((t.artist?t.artist+' ':'')+t.name);
+ const spotify='https://open.spotify.com/search/'+query;
+ const yandex='https://music.yandex.ru/search?text='+query;
+ let body='<p class="cardSub"><strong>'+esc(t.name)+'</strong> · '+esc(t.artist)+'</p>';
+ body+='<p class="caption">Найдено в музыкальном каталоге. Полное прослушивание возможно в официальном приложении с учётом подписки и региона.</p>';
+ if(t.external&&/^https:\/\//.test(t.external)){
+  body+='<button class="sheetOption" onclick="openUrl('+JSON.stringify(t.external)+');closeSheet()">🍎 Открыть в Apple Music ↗</button>';
+ }
+ body+='<button class="sheetOption" onclick="openUrl('+JSON.stringify(spotify)+');closeSheet()">🟢 Найти в Spotify ↗</button>';
+ body+='<button class="sheetOption" onclick="openUrl('+JSON.stringify(yandex)+');closeSheet()">🔴 Найти в Яндекс Музыке ↗</button>';
+ sheet('Где послушать',body);
 }
 function playItem(t){
  S.current=t;S.ended=false;S.playing=false;S.state='loading';
@@ -103,7 +134,7 @@ function paint(){
  $('miniCover').innerHTML=t.cover&&/^https:\/\//.test(t.cover)?'<img src="'+esc(t.cover)+'" alt="">':'♫';
  $('playerCover').innerHTML=t.cover&&/^https:\/\//.test(t.cover)?'<img src="'+esc(t.cover)+'" alt="">':'♫';
  $('miniToggle').textContent=$('bigToggle').textContent=S.playing?'⏸':'▶';
- $('playerSource').textContent=t.type==='local'?'Музыка с телефона · офлайн':'Полный трек · Audius';
+ $('playerSource').textContent=t.type==='local'?'Музыка с телефона · офлайн':'Музыкальный каталог · открой сервис';
 }
 function togglePlay(){if(A&&S.current)A.toggle()}
 function nextTrack(){if(S.queue.length<2)return;S.index=(S.index+1)%S.queue.length;playItem(S.queue[S.index])}
@@ -119,7 +150,7 @@ setInterval(()=>{
   $('seek').disabled=!(st.duration>0);
   $('seek').value=st.duration>0?Math.round(st.position*1000/st.duration):0;
   $('elapsed').textContent=clock(st.position);$('total').textContent=clock(st.duration);
-  if(st.state==='error'&&S.state!=='error')toast('Поток сейчас недоступен');
+  if(st.state==='error'&&S.state!=='error')toast('Не удалось воспроизвести файл');
   if(st.state==='ended'&&!S.ended){S.ended=true;nextTrack()}
   S.state=st.state;
  }catch(_){}
@@ -157,7 +188,7 @@ function deleteSong(i){S.selected.items.splice(i,1);save();closeSheet();render()
 function addFiles(){if(A)A.pickAudio();else toast('Нужен APK')}
 function importFrom(source){if(A)A.importPlaylist(source);else toast('Нужен APK')}
 function openUrl(url){if(A)A.openExternal(url)}
-window.onTracks=tracks=>{S.results=tracks.filter(t=>t.name&&t.url);if(['home','search'].includes(S.tab))render()};
+window.onTracks=tracks=>{S.results=tracks.filter(t=>t.name);if(['home','search'].includes(S.tab))render()};
 window.onAudio=tracks=>{
  const d=new Map(S.local.map(t=>[id(t),t]));tracks.forEach(t=>d.set(id(t),t));S.local=[...d.values()];
  save();toast('Добавлено: '+tracks.length);setTab('local');
