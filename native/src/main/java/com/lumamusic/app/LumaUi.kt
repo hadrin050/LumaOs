@@ -30,12 +30,12 @@ import coil.compose.AsyncImage
 import coil.imageLoader
 import kotlinx.coroutines.delay
 
-private val Ink=Color(0xFF0C0915)
-private val Panel=Color(0xFF1D1729)
-private val CardInk=Color(0xFF292038)
-private val Purple=Color(0xFFC5A9FF)
-private val Secondary=Color(0xFFADA2BB)
-private val AccentPink=Color(0xFFF090DA)
+val Ink=Color(0xFF0C0915)
+val Panel=Color(0xFF1D1729)
+val CardInk=Color(0xFF292038)
+val Purple=Color(0xFFC5A9FF)
+val Secondary=Color(0xFFADA2BB)
+val AccentPink=Color(0xFFF090DA)
 
 private val labels=mapOf(
  "ru" to mapOf("home" to "Главная","search" to "Поиск","charts" to "Чарты","library" to "Медиатека","settings" to "Настройки","play" to "Слушать","favorites" to "Избранное"),
@@ -44,7 +44,7 @@ private val labels=mapOf(
  "tr" to mapOf("home" to "Ana sayfa","search" to "Ara","charts" to "Listeler","library" to "Kitaplık","settings" to "Ayarlar","play" to "Dinle","favorites" to "Favoriler")
 )
 private fun label(language:String,key:String):String=labels[language]?.get(key)?:labels["ru"]?.get(key)?:key
-private fun mins(ms:Long):String {
+fun mins(ms:Long):String {
  val s=ms.coerceAtLeast(0)/1000
  return (s/60).toString()+":"+(s%60).toString().padStart(2,'0')
 }
@@ -188,7 +188,7 @@ fun LumaApp(activity:MainActivity){
  }
  }
 }
-@Composable private fun Cover(t:SavedTrack,size:Int=54){
+@Composable fun Cover(t:SavedTrack,size:Int=54){
  if(t.artwork.isNotBlank()){
   AsyncImage(model=t.artwork,contentDescription="Обложка",contentScale=ContentScale.Crop,
    modifier=Modifier.size(size.dp).background(CardInk,RoundedCornerShape(12.dp)))
@@ -198,13 +198,13 @@ fun LumaApp(activity:MainActivity){
   }
  }
 }
-@Composable private fun Header(title:String,subtitle:String?=null){
+@Composable fun Header(title:String,subtitle:String?=null){
  Column(Modifier.padding(top=10.dp,bottom=12.dp)){
   Text(title,fontWeight=FontWeight.Bold,fontSize=21.sp)
   if(subtitle!=null)Text(subtitle,fontSize=12.sp,color=Secondary)
  }
 }
-@Composable private fun TrackRow(track:SavedTrack,queue:List<SavedTrack>,vm:LumaViewModel,
+@Composable fun TrackRow(track:SavedTrack,queue:List<SavedTrack>,vm:LumaViewModel,
  onPlay:(SavedTrack,List<SavedTrack>)->Unit,onDetails:(SavedTrack)->Unit,onAdd:(SavedTrack)->Unit){
  val favorites by vm.favorites.collectAsStateWithLifecycle()
  val isLiked=favorites.any{it.id==track.id}
@@ -231,7 +231,7 @@ fun LumaApp(activity:MainActivity){
   }
  }
 }
-@Composable private fun SongSection(
+@Composable fun SongSection(
  name:String,tracks:List<SavedTrack>,vm:LumaViewModel,
  onPlay:(SavedTrack,List<SavedTrack>)->Unit,onDetails:(SavedTrack)->Unit,onAdd:(SavedTrack)->Unit
 ){
@@ -239,7 +239,7 @@ fun LumaApp(activity:MainActivity){
  Header(name)
  tracks.take(8).forEach {t->TrackRow(t,tracks,vm,onPlay,onDetails,onAdd)}
 }
-@Composable private fun EmptyState(title:String,text:String){
+@Composable fun EmptyState(title:String,text:String){
  Column(Modifier.fillMaxWidth().padding(vertical=19.dp)
    .background(MaterialTheme.colorScheme.surface,RoundedCornerShape(17.dp)).padding(23.dp),
    horizontalAlignment=Alignment.CenterHorizontally){
