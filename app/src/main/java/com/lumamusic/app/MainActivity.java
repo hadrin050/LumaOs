@@ -85,46 +85,95 @@ public class MainActivity extends Activity {
       music.play(url,t.optString("name","Музыка"),false);
     }catch(Exception e){fail("Ошибка воспроизведения");}
   }
-  private void getTracks(String q){
-    HttpURLConnection conn=null;
-    try {
-      String url="https://api.audius.co/v1/tracks/"+(q==null||q.trim().isEmpty()?"trending?limit=50":"search?limit=50&query="+URLEncoder.encode(q.trim(),"UTF-8"));
-      conn=(HttpURLConnection)new URL(url).openConnection();
-      conn.setConnectTimeout(15000);
-      conn.setReadTimeout(15000);
-      conn.setRequestProperty("Accept","application/json");
-      conn.setRequestProperty("User-Agent","LumaMusic/2.0 Android");
-      if(conn.getResponseCode()!=200)throw new IOException("HTTP "+conn.getResponseCode());
+  // Metadata-only multi-region search. No unlicensed audio files are downloaded.
+  private JSONObject readJson(String address) throws Exception {
+    HttpURLConnection c=null;
+    try{
+      c=(HttpURLConnection)new URL(address).openConnection();
+      c.setConnectTimeout(11000);c.setReadTimeout(13000);
+      c.setRequestProperty("Accept","application/json");
+      c.setRequestProperty("User-Agent","LumaMusic/3.0 (Android; music catalog)");
+      if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
       StringBuilder s=new StringBuilder();
-      try(BufferedReader r=new BufferedReader(new InputStreamReader(conn.getInputStream(),StandardCharsets.UTF_8))){
-        char[] chars=new char[4096];int n;
-        while((n=r.read(chars))!=-1){s.append(chars,0,n);if(s.length()>4000000)throw new IOException("API response is too large");}
+      try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
+        char[] buf=new char[4096];int n;
+        while((n=r.read(buf))!=-1){s.append(buf,0,n);if(s.length()>3500000)throw new IOException("Oversized response");}
       }
-      JSONArray arr=new JSONObject(s.toString()).optJSONArray("data");
+      return new JSONObject(s.toString());
+    }finally{if(c!=null)c.disconnect();}
+  }
+  private void getTracks(String q){
+    try{
+      String term=q==null?"":q.trim();
+      if(term.length()<2){callback("onTracks","[]");return;}
       JSONArray output=new JSONArray();
-      if(arr!=null)for(int i=0;i<arr.length();i++){
-        JSONObject item=arr.optJSONObject(i);
-        if(item==null)continue;
-        String id=item.optString("id","");
-        if(id.isEmpty()||!item.optBoolean("is_streamable",true)||item.optBoolean("is_delete",false))continue;
-        JSONObject user=item.optJSONObject("user");
-        String artist=user!=null?user.optString("name","Исполнитель"):"Исполнитель";
-        JSONObject picture=item.optJSONObject("artwork");
-        String cover=picture!=null?picture.optString("480x480",picture.optString("150x150","")):"";
-        JSONObject t=new JSONObject();
-        t.put("id","audius:"+id);
-        t.put("url","https://api.audius.co/v1/tracks/"+URLEncoder.encode(id,"UTF-8")+"/stream");
-        t.put("name",item.optString("title","Без названия"));
-        t.put("artist",artist);
-        t.put("cover",cover);
-        t.put("type","audius");
-        t.put("origin","Audius");
-        t.put("external",item.optString("permalink",""));
-        output.put(t);
+      Set<String> ids=new HashSet<>();
+      // Country storefronts are queried separately to include regional releases.
+      String[] countries={"AZ","RU","TR","ES","US","GB"};
+      int available=0;
+      for(String country:countries){
+        try{
+          String endpoint="https://itunes.apple.com/search?media=music&entity=song&limit=45&country="
+             +country+"&term="+URLEncoder.encode(term,"UTF-8");
+          JSONObject data=readJson(endpoint);
+          JSONArray tracks=data.optJSONArray("results");
+          if(tracks==null)continue;
+          available++;
+          for(int k=0;k<tracks.length();k++){
+            JSONObject source=tracks.optJSONObject(k);
+            if(source==null||!"song".equals(source.optString("kind")))continue;
+            String trackId=source.optString("trackId","");
+            String title=source.optString("trackName","");
+            String artist=source.optString("artistName","");
+            if(trackId.isEmpty()||title.isEmpty()||!ids.add(trackId))continue;
+            JSONObject t=new JSONObject();
+            t.put("id","apple:"+trackId);
+            t.put("name",title);
+            t.put("artist",artist);
+            t.put("cover",source.optString("artworkUrl100","").replace("100x100bb","300x300bb"));
+            t.put("url","");
+            t.put("external",source.optString("trackViewUrl",""));
+            t.put("type","catalog");
+            t.put("origin","Apple Music");
+            t.put("region",country);
+            output.put(t);
+          }
+        }catch(Exception ignored){ }
+      }
+      // Extra metadata source when Apple returns no match across storefronts.
+      if(output.length()==0){
+        try {
+          JSONObject metadata=readJson("https://musicbrainz.org/ws/2/recording/?fmt=json&limit=50&query="
+            +URLEncoder.encode(term,"UTF-8"));
+          JSONArray recordings=metadata.optJSONArray("recordings");
+          if(recordings!=null)for(int k=0;k<recordings.length();k++){
+            JSONObject recording=recordings.optJSONObject(k);
+            if(recording==null)continue;
+            String artist="";
+            JSONArray credits=recording.optJSONArray("artist-credit");
+            if(credits!=null){
+              for(int a=0;a<credits.length();a++){
+                JSONObject person=credits.optJSONObject(a);
+                if(person!=null)artist+=person.optString("name","");
+                else artist+=credits.optString(a,"");
+              }
+            }
+            JSONObject t=new JSONObject();
+            t.put("id","mb:"+recording.optString("id",""));
+            t.put("name",recording.optString("title",""));
+            t.put("artist",artist);
+            t.put("cover","");
+            t.put("url","");
+            t.put("type","catalog");
+            t.put("origin","MusicBrainz");
+            t.put("external","https://musicbrainz.org/recording/"+recording.optString("id",""));
+            output.put(t);
+          }
+        }catch(Exception ignored){ }
       }
       callback("onTracks",output.toString());
-    }catch(Exception e){fail("Не удалось загрузить музыку из Audius. Проверь интернет.");}
-    finally{if(conn!=null)conn.disconnect();}
+      if(available==0&&output.length()==0)fail("Каталоги сейчас недоступны. Попробуй позже.");
+    }catch(Exception e){fail("Ошибка поиска. Проверь интернет.");}
   }
   public class Bridge {
     @JavascriptInterface public void play(String json){ui.post(()->MainActivity.this.play(json));}
