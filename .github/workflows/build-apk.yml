@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: native-android-apk-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-apk:
     name: Build Luma Music APK
