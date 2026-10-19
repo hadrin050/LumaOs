@@ -23,6 +23,8 @@ data class SavedTrack(
     val lastPlayed: Long = 0L,
     val plays: Int = 0,
     val skips: Int = 0,
+    val album: String = "",
+    val releaseDate: String = "",
     val favorite: Boolean = false
 ) {
     fun playable(): Boolean = audioUrl.startsWith("content://") ||
