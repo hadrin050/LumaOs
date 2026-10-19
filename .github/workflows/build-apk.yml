@@ -1,4 +1,4 @@
-name: Android APK
+name: Luma Music Native APK
 on:
   push:
     branches: [main]
@@ -32,10 +32,10 @@ jobs:
       - name: Validate UI JavaScript
         run: node --check app/src/main/assets/app.js
       - name: Assemble debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+        run: gradle --no-daemon --stacktrace :native:assembleDebug
       - name: Publish installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: LumaMusic-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: LumaMusic-native-v4-apk
+          path: native/build/outputs/apk/debug/native-debug.apk
           if-no-files-found: error
