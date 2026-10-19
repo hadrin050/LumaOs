@@ -89,6 +89,12 @@ data class PlaylistEntry(
     @Query("DELETE FROM playlist_entries WHERE playlistId=:id")
     suspend fun clearPlaylist(id: String)
 
+    @Query("SELECT * FROM playlist_entries WHERE playlistId=:id ORDER BY position")
+    suspend fun orderedPlaylistEntries(id:String):List<PlaylistEntry>
+
+    @Query("UPDATE playlist_entries SET position=:pos WHERE playlistId=:pid AND trackId=:tid")
+    suspend fun setEntryPosition(pid:String,tid:String,pos:Int)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addToPlaylist(item: PlaylistEntry)
 
