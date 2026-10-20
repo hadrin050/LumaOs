@@ -61,12 +61,19 @@ class LumaViewModel(application:Application):AndroidViewModel(application){
             finally{busy.value=false}
         }
     }
+    private var initiallyLoadedOpenMusic=false
+    fun ensureOpenMusic(){
+        if(!initiallyLoadedOpenMusic){
+            initiallyLoadedOpenMusic=true
+            findOpenMusic("")
+        }
+    }
     fun findOpenMusic(term:String=""){
         viewModelScope.launch {
             busy.value=true;error.value=""
             try{
                 openTracks.value=catalog.openMusic(term)
-                if(openTracks.value.isEmpty())error.value="Не нашлось треков с проверенной свободной лицензией"
+                if(openTracks.value.isEmpty())error.value="Музыка с проверенной лицензией не найдена. Попробуй другой запрос."
             }catch(e:Exception){error.value="Не удалось загрузить свободную музыку"}
             finally{busy.value=false}
         }
