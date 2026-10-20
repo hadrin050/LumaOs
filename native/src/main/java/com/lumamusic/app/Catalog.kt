@@ -96,7 +96,55 @@ class CatalogRepository {
         return if(raw is org.json.JSONArray) raw.optString(0,"Автор не указан")
                else if(raw is String) raw else "Автор не указан"
     }
-    suspend fun openMusic(term:String=""):List<SavedTrack> = withContext(Dispatchers.IO) {
+    // Openverse indexes Creative Commons music and provides original audio URLs.
+    // This is an audio search, not an Apple/Spotify metadata lookup.
+    suspend fun openMusic(term:String=""):List<SavedTrack> = withContext(Dispatchers.IO){
+        val query=term.trim().ifBlank {"music"}
+        val url="https://api.openverse.org/v1/audio/?q="+enc(query)+
+            "&category=music&license=by,by-sa,cc0&page_size=50"
+        val permitted=setOf("by","by-sa","cc0")
+        val tracks=try{
+            val results=request(url).optJSONArray("results")
+            buildList {
+                if(results!=null)for(i in 0 until results.length()){
+                    val item=results.optJSONObject(i)?:continue
+                    val license=item.optString("license").lowercase()
+                    val kind=item.optString("category").lowercase()
+                    val original=item.optString("url")
+                    val source=item.optString("source")
+                    val licenseUrl=item.optString("license_url")
+                    val title=item.optString("title").trim()
+                    val artist=item.optString("creator").trim()
+                    val direct=original.startsWith("https://")
+                    // Filter sound effects/previews; prefer genuine musical works.
+                    if(license !in permitted || kind!="music" || !direct)continue
+                    if(!safeLicense(licenseUrl) || title.isBlank())continue
+                    if(source=="freesound")continue
+                    val id=item.optString("id")
+                    if(id.isEmpty())continue
+                    val originalPage=item.optString("foreign_landing_url")
+                    val landing=originalPage.takeIf{it.startsWith("https://")} ?: item.optString("detail_url")
+                    val filetype=item.optString("filetype")
+                    add(SavedTrack(
+                        id="openverse:"+id,
+                        title=title,
+                        artist=artist.ifBlank{"Неизвестный исполнитель"},
+                        artwork=item.optString("thumbnail").takeIf{it.startsWith("https://")} ?: "",
+                        audioUrl=original,
+                        externalUrl=landing,
+                        source="Openverse",
+                        license=licenseUrl,
+                        genre="Music · "+filetype
+                    ))
+                }
+            }.distinctBy {it.id}
+        }catch(_:Exception){emptyList()}
+        if(tracks.isNotEmpty())tracks else archiveMusic(term).take(15)
+    }
+
+    // Backup provider. Some Archive items have unclear rights and are excluded.
+    private suspend fun archiveMusic(term:String=""):List<SavedTrack> = withContext(Dispatchers.IO) {
+
         try {
             val query=if(term.isBlank())
                 "mediatype:audio AND collection:opensource_audio"
@@ -105,7 +153,7 @@ class CatalogRepository {
                 "&fl%5B%5D=identifier&rows=24&output=json&sort%5B%5D=downloads+desc"
             val docs=request(url).getJSONObject("response").getJSONArray("docs")
             val found=mutableListOf<SavedTrack>()
-            for(i in 0 until minOf(docs.length(),18)){
+            for(i in 0 until minOf(docs.length(),6)){
                 if(found.size>=15)break
                 val identifier=docs.optJSONObject(i)?.optString("identifier")?:continue
                 if(!identifier.matches(Regex("[a-zA-Z0-9_.-]{2,160}")))continue
