@@ -28,7 +28,11 @@ data class SavedTrack(
     val favorite: Boolean = false
 ) {
     fun playable(): Boolean = audioUrl.startsWith("content://") ||
-        (source == "Internet Archive" && audioUrl.startsWith("https://") && license.isNotBlank())
+        ((source == "Internet Archive" || source == "Openverse") &&
+            audioUrl.startsWith("https://") &&
+            (license.startsWith("https://creativecommons.org/licenses/by/") ||
+             license.startsWith("https://creativecommons.org/licenses/by-sa/") ||
+             license.startsWith("https://creativecommons.org/publicdomain/zero/")))
 }
 
 @Entity(tableName = "playlists")
