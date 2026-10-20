@@ -306,10 +306,17 @@ fun LargePlayer(activity:MainActivity,settings:LumaSettings,onAdd:(SavedTrack)->
    Slider(value=volume,onValueChange={volume=it;activity.volume(it)},modifier=Modifier.weight(1f))
    Icon(Icons.Default.VolumeUp,null,tint=Secondary)
   }
-  Text(
-   if(track.source=="Device")"LOCAL • DEVICE"
-   else "CREATIVE COMMONS • "+track.source,
-   color=Secondary,fontSize=10.sp,letterSpacing=1.5.sp
-  )
+  if(track.source=="Device"){
+   Text("Локальный файл",color=Secondary,fontSize=10.sp)
+  }else{
+   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+    TextButton(onClick={activity.openOfficial(track)},modifier=Modifier.weight(1f)){
+     Text("Автор и оригинал ↗",fontSize=11.sp,maxLines=1)
+    }
+    if(track.license.isNotBlank())TextButton(onClick={activity.openUrl(track.license)},modifier=Modifier.weight(1f)){
+     Text("Лицензия ↗",fontSize=11.sp,maxLines=1)
+    }
+   }
+  }
  }
 }
