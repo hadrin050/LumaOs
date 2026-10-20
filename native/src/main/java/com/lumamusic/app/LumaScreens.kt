@@ -35,6 +35,7 @@ fun HomeScreen(vm:LumaViewModel,activity:MainActivity,library:List<SavedTrack>,
  favorites:List<SavedTrack>,recent:List<SavedTrack>,openMusic:List<SavedTrack>,busy:Boolean,
  onPlay:(SavedTrack,List<SavedTrack>)->Unit,onDetails:(SavedTrack)->Unit,
  onAdd:(SavedTrack)->Unit,onNav:(String)->Unit,onWave:()->Unit){
+ LaunchedEffect(Unit) {vm.ensureOpenMusic()}
  val recommended=remember(library,recent,openMusic) {
   vm.recommendations(library+openMusic,recent)
  }
@@ -70,16 +71,16 @@ fun HomeScreen(vm:LumaViewModel,activity:MainActivity,library:List<SavedTrack>,
   SongSection("Недавно прослушано",recent,vm,onPlay,onDetails,onAdd)
   SongSection("Мой любимый микс",recommended,vm,onPlay,onDetails,onAdd)
   SongSection("Любимые треки",favorites,vm,onPlay,onDetails,onAdd)
-  Header("Музыка с открытой лицензией","Полные композиции: Internet Archive • CC BY / CC0")
-  Text("Не требует подписки. Каждый поток показывается только после проверки лицензии в исходных метаданных.",
+  Header("Слушай прямо здесь","Полные настоящие треки • Openverse • Creative Commons")
+  Text("Нажми на песню, чтобы слушать её прямо в Luma Music. Треки от независимых исполнителей с разрешённой лицензией.",
        fontSize=12.sp,color=Secondary)
   Spacer(Modifier.height(10.dp))
   OutlinedButton(onClick={vm.findOpenMusic()},shape=RoundedCornerShape(12.dp)){
     Icon(Icons.Default.CloudDownload,null,Modifier.size(18.dp))
-    Spacer(Modifier.width(7.dp));Text("Найти доступную музыку")
+    Spacer(Modifier.width(7.dp));Text("Обновить песни")
   }
   if(busy)LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical=12.dp))
-  SongSection("Можно слушать сейчас",openMusic,vm,onPlay,onDetails,onAdd)
+  SongSection("Слушать сейчас ▶",openMusic,vm,onPlay,onDetails,onAdd)
   Header("Популярные страны","Топ-50 по официальным источникам")
   val locations=listOf("🇦🇿 Азербайджан","🇷🇺 Россия","🇹🇷 Турция","🇺🇸 США","🇪🇸 Испания")
   locations.chunked(2).forEach { pair->
@@ -94,7 +95,7 @@ fun HomeScreen(vm:LumaViewModel,activity:MainActivity,library:List<SavedTrack>,
    Text(groups.joinToString("  •  "),fontSize=12.sp,color=Secondary)
   }
   if(recent.isEmpty()&&openMusic.isEmpty()&&library.isEmpty())
-   EmptyState("Пока не было прослушиваний","Добавь свои аудиофайлы в настройках или найди легальную открытую музыку.")
+   EmptyState("Пока не было прослушиваний","Найди песню с открытой лицензией выше или добавь аудиофайлы.")
   Spacer(Modifier.height(18.dp))
  }
 }
@@ -105,15 +106,17 @@ fun SearchScreen(vm:LumaViewModel,activity:MainActivity,library:List<SavedTrack>
  val free by vm.openTracks.collectAsStateWithLifecycle()
  val busy by vm.busy.collectAsStateWithLifecycle()
  var query by remember { mutableStateOf("") }
- var filter by remember { mutableStateOf("all") }
- LaunchedEffect(query){
-  delay(450)
-  if(query.length>=2)vm.search(query)
+ var filter by remember { mutableStateOf("playable") }
+ LaunchedEffect(query,filter){
+  delay(650)
+  if(filter=="all"&&query.length>=2)vm.search(query)
+  if(filter=="playable"&&query.length>=2)vm.findOpenMusic(query)
+  if(filter=="playable"&&query.isBlank())vm.ensureOpenMusic()
  }
  val filtered=remember(found,free,filter,library,query){
   when(filter){
    "local"->library.filter {it.title.contains(query,true)||it.artist.contains(query,true)}
-   "playable"->free.filter {query.isBlank()||it.title.contains(query,true)||it.artist.contains(query,true)}
+   "playable"->free
    else->found
   }
  }
@@ -128,7 +131,7 @@ fun SearchScreen(vm:LumaViewModel,activity:MainActivity,library:List<SavedTrack>
     modifier=Modifier.fillMaxWidth())
   Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=12.dp),
     horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   listOf("all" to "Все","local" to "В медиатеке","playable" to "Слушать").forEach{(k,text)->
+   listOf("playable" to "▶ Слушать","local" to "На телефоне","all" to "Каталог").forEach{(k,text)->
     FilterChip(selected=filter==k,onClick={
       filter=k
       if(k=="playable"&&free.isEmpty())vm.findOpenMusic(query)
@@ -136,8 +139,8 @@ fun SearchScreen(vm:LumaViewModel,activity:MainActivity,library:List<SavedTrack>
    }
   }
   when(filter){
-   "all"->Text("Каталог: можно открыть песни в официальных музыкальных сервисах.",fontSize=11.sp,color=Secondary)
-   "playable"->Text("Потоки со свободной лицензией. Попробуй другое название, если результатов нет.",fontSize=11.sp,color=Secondary)
+   "all"->Text("Здесь только информация о песнях. Для прослушивания — официальные сервисы.",fontSize=11.sp,color=Secondary)
+   "playable"->Text("▶ Здесь настоящие полные песни, которые можно слушать прямо в Luma Music.",fontSize=11.sp,color=Purple)
    else->Text("Поиск по сохранённой на устройстве библиотеке.",fontSize=11.sp,color=Secondary)
   }
   if(busy)LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical=8.dp))
