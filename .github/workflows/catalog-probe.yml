@@ -16,7 +16,7 @@ jobs:
           import urllib.request, json
           endpoints={
            'openverse_music':'https://api.openverse.org/v1/audio/?q=music&category=music&page_size=6',
-           'openverse_pop':'https://api.openverse.org/v1/audio/?q=pop&page_size=6',
+           'openverse_cc_music':'https://api.openverse.org/v1/audio/?q=music&category=music&license=by,by-sa,cc0&page_size=10',
            'archive_search':'https://archive.org/advancedsearch.php?q=mediatype%3Aaudio%20AND%20collection%3Aopensource_audio&fl%5B%5D=identifier&rows=3&output=json'
           }
           for label,url in endpoints.items():
@@ -27,7 +27,15 @@ jobs:
              print(label,'HTTP',response.status,flush=True)
              if label.startswith('openverse'):
               for item in result.get('results',[])[:3]:
-               print('AUDIO',json.dumps({k:item.get(k) for k in ('title','creator','license','license_url','url','filetype','category','source')},ensure_ascii=False),flush=True)
+               print('AUDIO',json.dumps({k:item.get(k) for k in ('title','creator','license','license_url','url','filetype','category','source','duration')},ensure_ascii=False),flush=True)
+             if label=='openverse_cc_music':
+              for item in result.get('results',[])[:2]:
+               try:
+                stream=urllib.request.Request(item['url'],headers={'User-Agent':'LumaMusic/4.1'},method='GET')
+                with urllib.request.urlopen(stream,timeout=14) as audio:
+                 first=audio.read(256)
+                 print('STREAM',audio.status,audio.headers.get('Content-Type'),len(first),first[:8].hex(),flush=True)
+               except Exception as ex:print('STREAM ERROR',type(ex).__name__,str(ex)[:120],flush=True)
              else:
               print('ARCHIVE',json.dumps(result.get('response',{}).get('docs',[]),ensure_ascii=False),flush=True)
            except Exception as ex: print('ERROR',label,type(ex).__name__,str(ex)[:250],flush=True)
