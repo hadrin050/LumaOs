@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.core.content.ContextCompat
@@ -76,6 +77,9 @@ class MainActivity:ComponentActivity(){
                 player=future.get().also { controller ->
                     controller.addListener(object:Player.Listener{
                         override fun onEvents(p:Player,e:Player.Events){refreshPlayer(p)}
+                        override fun onPlayerError(error:PlaybackException){
+                            toast("Не удалось загрузить аудио. Попробуй другую песню.")
+                        }
                         override fun onMediaItemTransition(item:MediaItem?,reason:Int){
                             currentTrack=item?.mediaId?.let{currentItems[it]}
                             currentTrack?.let{vm.playStarted(it)}
